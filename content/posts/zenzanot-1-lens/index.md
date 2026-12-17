@@ -73,7 +73,7 @@ The elements consist of a negative meniscus singlet in front, a cemented achroma
 
 This basic plan (N-A-P) was used in some projector optics in the 60s and 70s, I discovered after researching whether my design had any historical application.  It was economical: far from a flat field in the corners, but good enough around f/4 for small (mostly 8mm and 16mm, from what I can tell) and cheap projector lenses.
 
-Although this was meant to be a swirly art lens, I wanted a sharp center.  This requires a balance between the front negative and the rear positive such that their softness cancels only in the middle of the frame.  The corners need to keep a curved forucs plane to be out of focus and properly distorted.
+Although this was meant to be a swirly art lens, I wanted a sharp center.  This requires a balance between the front negative and the rear positive such that their softness cancels only in the middle of the frame.  The corners need to keep a curved focus plane to be out of focus and properly distorted.
 
 This design represents the best set of trade-offs I could find between speed, edge distortion, and center sharpness.  Improving any one of those would degrade the other two past what I want.  For example, speed in this design is limited by the middle achromat.  Replacing that with the next biggest diameter one in my element inventory would either cost me center sharpness, or distortion, neither of which I really want to sacrifice.
 
@@ -100,7 +100,6 @@ The lens works:
 - stopped down to f11, center sharpness overall is good, although the edges still show blur from field curvature
 - the lens housing prevents elements from being decentered or off-angle
 - changing aperture doesn't require full disassembly
-- built around cheap and available lens elements
 
 However, I did not understand the tradeoffs in design between swirl and tie-dye yet at this point.  Instead of swirling, this lens tie-dyes aggressively outside its sharp center.  This tie-dye is strong through f5.6, and diminishes towards f11.
 
@@ -124,26 +123,26 @@ While my sample images aren't great works of art, they do demonstrate the basic 
 
 The unexpected tie-dye meant the model needed more sophistication, specifically around coma.  The single negative element in front of the 13f gave me the astigmatism I wanted, but a strong negative singlet is also where most of a simple lens's coma comes from, and coma can overpower astigmatism to smear the corners radially, I learned.
 
-My fix was to get rid of the singlets, and use three cemented achromats instead: a negative one in front, two positive ones behind it, with the stop between the two positives.  A cemented achromat has almost no spherical aberration, so it has almost no coma either, and the center comes out sharp by default rather than by the balancing act the 13f needed.  It shares no glass with the 13f.
+My fix was to get rid of the singlets, and use three cemented achromats instead: a negative one in front, two positive ones behind it, with the stop between the two positives.  A cemented achromat has almost no spherical aberration, so it should have almost no coma either.  Theoretically, the center should come out sharp by default rather than by the balancing act the 13f needed. v15a shares no elements with the 13f.
 
 The plan is closer to a classic Petzval than to the 13f's retrofocal layout.  It still clears the mirror, with the rear element recessed about 17mm into the camera's throat.
 
-Based on the model, it would flip the swirl type, but otherwise keep the similar specs in 13f in the field curvature, sharp center size, and swirl depth.  It came out at 90mm and f/3.1, limited by the small middle achromat.
+Based on the model, it would flip the swirl type, but otherwise keep the similar specs in 13f in the field curvature, sharp center size, and swirl depth.  It came out at 90mm and f/3.1, with max aperture limited by the small middle achromat.
 
 #### Evaluation
 
 It swirls.  Mostly, kinda.
 
 ```gallery v15a photos
+![](v15a_img/000359490011.jpeg)
+![](v15a_img/000359490012.jpeg)
 ![Close focused](v15a_img/pos_DSC07734 close focused.JPG)
 ![Focused on the tree](v15a_img/pos_DSC07733 focused on the tree.JPG)
-![](v15a_img/000359490012.jpeg)
 ![](v15a_img/pos_DSC07724.JPG)
 ![](v15a_img/000359490010.jpeg)
-![](v15a_img/000359490011.jpeg)
 ```
 
-The photos show three distinct zones of instead of the two I was expecting.  The center is sharp, then there's a ring where the background smears into arcs around the center (swirl, finally!), and then further out the smear flips back to radial making the corners tie-dye.
+The photos show three distinct zones instead of the two I was expecting.  The center is sharp, then there's a ring where the background smears into arcs around the center (swirl, finally!), and then further out the smear flips back to radial making the corners tie-dye.
 
 The first test lens of this design also focused about 14mm past where the math said it would, so I had to shift the whole optical core toward the film to reach infinity.  That dragged the stop slot into the mount ring and forced the stop a few mm deeper than planned.  The model is just not good enough to get infinity right without measuring a test print, adjusting the design formula, and reprinting .
 
@@ -165,34 +164,40 @@ In this one, I wanted something like the last one but with the swirl ring pushed
 
 To push the crossover between swirl ring and tie-dye further outward, I tried both a longer focal length, and stronger astigmatism (the stop sits much deeper behind the middle element, and the spacings are wider).
 
-The cost was be a physically longer lens (95mm front to back, against 72mm for the 15a) and heavier predicted corner darkening, which I accepted because the earlier lenses hadn't shown the vignette the model predicted, and I kinda like some vignette.
+The cost was a physically longer lens (95mm front to back, vs 72mm for the 15a) and heavier predicted corner darkening, which I accepted because the earlier lenses hadn't shown the vignette the model predicted, and I kinda like some vignette.
 
-The test print lens again focused long, this time by about 17mm.  I had to shift the core up by 26mm, because anything in between would have put the stop slot inside the mount ring.
+The test print lens again focused long, this time by about 17mm.  I had to shift the core up by 26mm, because anything in between would have put the stop slot inside the mount ring.  This meant the stop had to be pretty far from its ideal location in order to clear the mount ring.
 
 #### Evaluation
 
-The ring moved outward, but not all the way.  Wide open and focused close, the swirl band reaches about three quarters of the way from the center to the edge of the frame, and the corners past it are still radial.
+The swirl ring moved outward, but not all the way.  Wide open and focused close, the swirl band reaches about three quarters of the way from the center to the edge of the frame, and the corners past it are still radial.
 
-Two things surprised me.  First, stopping down to f4 or 5.6 pulled the swirl ring inward instead of cleaning it up, leaving more of the frame as tie-dye.  Second, the ring only really shows up when focused close; focused on a subject at normal distance, you just get radial smear from mid-frame outward.
+Interestingly, stopping down to f4 or 5.6 pulled the swirl ring inward instead of cleaning it up, leaving more of the frame as tie-dye.  And, the ring only really shows up when focused close; focused on a subject at normal distance, you just get radial smear from mid-frame outward.
 
 On the other hand, the vignette the revised math predicted did show up this time.
 
 Center sharpness looks a bit softer than the 15a, though I haven't measured it.  The longer focal length and the deeper astigmatism would both explain it.
 
 ```gallery v16d photos
+![Wide open, focused past infinity](v16d_img/pos_DSC07859 wide open, focused past infinity.JPG)
+![](v16d_img/000469670007.jpeg)
+![](v16d_img/000469700008.jpeg)
+![](v16d_img/pos_DSC07849.JPG)
+![f/5.6](v16d_img/pos_DSC07842 f5.6.JPG)
 ![Close focused, wide open](v16d_img/pos_DSC07839 close focused, wide open.JPG)
 ![Focused on the tree, wide open](v16d_img/pos_DSC07838 focused on tree, wide open.JPG)
 ![Close focused at f/5.6](v16d_img/pos_DSC07841 close focused at f56.JPG)
 ![Focused on the tree at f/5.6](v16d_img/pos_DSC07840 focused on tree at f5.6.JPG)
-![Wide open, focused past infinity](v16d_img/pos_DSC07859 wide open, focused past infinity.JPG)
-![](v16d_img/pos_DSC07849.JPG)
-![f/5.6](v16d_img/pos_DSC07842 f5.6.JPG)
+![](v16d_img/000469670001.jpeg)
+![](v16d_img/000469670002.jpeg)
+![](v16d_img/000469670003.jpeg)
+![](v16d_img/000469670006.jpeg)
 ![](v16d_img/pos_DSC07847.JPG)
 ![The same frame cropped to 35mm](v16d_img/v16d_ff_crop.png)
 ```
 
 
-On a 35mm body, this lens would actually be decently swrily, along the lines of a Helios, though it would be comically oversized.
+On a 35mm body (see last image above), this lens would actually be decently swrily, along the lines of a Helios, though it would be comically oversized.
 
 
 
