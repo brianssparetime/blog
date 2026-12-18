@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote
 import markdown
 import yaml
 from jinja2 import Environment, FileSystemLoader
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageSequence
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CONTENT_DIR = os.path.join(ROOT, "content")
@@ -19,17 +19,22 @@ DIST_DIR = os.path.join(ROOT, "dist")
 STATIC_DIR = os.path.join(ROOT, "static")
 TEMPLATES_DIR = os.path.join(ROOT, "templates")
 IMAGE_CACHE_DIR = os.path.join(ROOT, ".image-cache")
+REDIRECTS_FILE = os.path.join(CONTENT_DIR, "redirects.md")
 
 SITE_URL = "https://brianssparetime.com"
 SITE_TITLE = "Brian's Spare Time"
 SITE_DESCRIPTION = "I'm Brian and this is some stuff I've done in my spare time..."
 
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".svg"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".apng", ".gif", ".svg"}
 # Copied through untouched; everything else gets resized JPEG versions.
 PASSTHROUGH_EXTS = {".gif", ".svg"}
 MEDIA_EXTS = {".mp4", ".webm", ".mov"}
 OPTIMIZED_WIDTHS = [400, 1000, 2000]
 JPEG_QUALITY = 80
+# Animated PNGs become one animated WebP no wider than the text column.
+ANIMATION_MAX_WIDTH = 1000
+# Quality of the lossy attempt.
+ANIMATION_QUALITY = 80
 
 
 def clean_dist():
@@ -196,6 +201,86 @@ def render_markdown(text):
     return md.convert(normalize_list_indent(text))
 
 
+REDIRECT_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved</title>
+<link rel="canonical" href="{canonical}">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url={target}">
+<script>location.replace({target_js});</script>
+</head>
+<body>
+<p>This page has moved to <a href="{target}">{target}</a>.</p>
+</body>
+</html>
+"""
+
+
+def render_redirects():
+    """Write a redirect page for every old address listed in content/redirects.md.
+
+    Each line that starts with / holds an old path and the path it moved to,
+    separated by whitespace. Every other line is a note and is ignored. The
+    new path may end in a #fragment. Redirect pages appear in no listing,
+    feed, or sitemap.
+    """
+    if not os.path.isfile(REDIRECTS_FILE):
+        return
+    with open(REDIRECTS_FILE, "r", encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    for number, line in enumerate(lines, 1):
+        if not line.startswith("/"):
+            continue
+        where = f"content/redirects.md line {number}"
+        parts = line.split()
+        if len(parts) != 2 or not parts[1].startswith("/"):
+            raise ValueError(
+                f"{where}: expected an old path and a new path, both starting "
+                f"with /, separated by a space. Got: {line!r}"
+            )
+        old, target = parts
+        output_dir = old.strip("/")
+        if not output_dir:
+            raise ValueError(f"{where}: the home page cannot be redirected.")
+        if os.path.exists(os.path.join(DIST_DIR, output_dir, "index.html")):
+            raise ValueError(
+                f"{where}: {old} is still a live page, so the redirect would "
+                "replace it. Remove or rename the page, or drop the redirect."
+            )
+        print(f"  {old} -> {target}")
+        write_redirect(output_dir, target)
+
+
+def write_redirect(output_dir, target):
+    """Write a page at output_dir that sends the browser on to target."""
+    dest_dir = os.path.join(DIST_DIR, output_dir)
+    os.makedirs(dest_dir, exist_ok=True)
+    page = REDIRECT_PAGE.format(
+        canonical=html_mod.escape(SITE_URL + target, quote=True),
+        target=html_mod.escape(target, quote=True),
+        target_js=json.dumps(target).replace("<", "\\u003c"),
+    )
+    with open(os.path.join(dest_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+
+
+# Shorthand a post may use in its tags, and the tag it stands for.
+TAG_ALIASES = {"wip": "work-in-progress"}
+
+
+def normalize_tags(tags):
+    """Return a page's tags with shorthand expanded and repeats dropped."""
+    out = []
+    for tag in tags or []:
+        tag = TAG_ALIASES.get(str(tag).lower(), tag)
+        if tag not in out:
+            out.append(tag)
+    return out
+
+
 def collect_pages(subdir, page_type):
     """Walk content/{subdir}/, find dirs with index.md, parse and render each."""
     pages = []
@@ -241,8 +326,8 @@ def collect_pages(subdir, page_type):
             "title": meta.get("title", name),
             "date": meta.get("date", ""),
             "description": meta.get("description", ""),
-            "image": meta.get("image", ""),
-            "tags": meta.get("tags", []),
+            "image": meta.get("image") or "",
+            "tags": normalize_tags(meta.get("tags")),
             "post_tags": meta.get("post_tags", []),
             "post_dirs": meta.get("posts", []),
             "html": html,
@@ -286,8 +371,86 @@ def copy_page_media(page):
         shutil.copy2(os.path.join(page["source_dir"], fn), dest)
 
 
+def flatten_to_rgb(im):
+    """Return im as RGB, with any transparency laid over white."""
+    if im.mode in ("RGBA", "LA", "PA"):
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.split()[-1])
+        return bg
+    if im.mode != "RGB":
+        return im.convert("RGB")
+    return im
+
+
+def encode_animation(im, src_path, stem, cache_dir):
+    """Write the versions of an animated PNG into cache_dir and describe them.
+
+    The page shows an animated WebP, scaled down to ANIMATION_MAX_WIDTH if the
+    source is wider. Lossy and lossless encodings are both tried and the
+    smaller kept; if neither beats the PNG and no scaling was needed, the
+    original file is served instead.
+    Thumbnails, cards, and link previews get a still JPEG of the first frame.
+
+    The result has the same shape as a still image's versions: 400 is the
+    still, 1000 is the animation.
+    """
+    orig_w, orig_h = im.size
+    scale = min(1, ANIMATION_MAX_WIDTH / orig_w)
+    out_w, out_h = round(orig_w * scale), round(orig_h * scale)
+    has_alpha = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+    frame_mode = "RGBA" if has_alpha else "RGB"
+
+    frames = []
+    durations = []
+    for frame in ImageSequence.Iterator(im):
+        durations.append(int(frame.info.get("duration", 100)) or 100)
+        frame = frame.convert(frame_mode)
+        if scale < 1:
+            frame = frame.resize((out_w, out_h), Image.LANCZOS)
+        frames.append(frame)
+
+    still = flatten_to_rgb(frames[0])
+    still_w = min(out_w, OPTIMIZED_WIDTHS[0])
+    still_h = round(out_h * still_w / out_w)
+    if still_w < out_w:
+        still = still.resize((still_w, still_h), Image.LANCZOS)
+    still_name = f"{stem}-{OPTIMIZED_WIDTHS[0]}w.jpg"
+    still.save(os.path.join(cache_dir, still_name), "JPEG", quality=JPEG_QUALITY)
+
+    # Lossy suits photographic frames; lossless suits flat-colour renders and
+    # screen captures, where lossy can come out larger than the PNG.
+    anim_name = f"{stem}-{out_w}w.webp"
+    anim_path = os.path.join(cache_dir, anim_name)
+    best_size = None
+    for options in ({"quality": ANIMATION_QUALITY, "minimize_size": True}, {"lossless": True}):
+        trial_path = anim_path + ".trial"
+        frames[0].save(
+            trial_path, "WEBP", save_all=True, append_images=frames[1:],
+            duration=durations, loop=im.info.get("loop", 0), **options,
+        )
+        size = os.path.getsize(trial_path)
+        if best_size is None or size < best_size:
+            best_size = size
+            os.replace(trial_path, anim_path)
+        else:
+            os.remove(trial_path)
+
+    if scale == 1 and best_size >= os.path.getsize(src_path):
+        os.remove(anim_path)
+        anim_name = f"{stem}-{out_w}w.png"
+        shutil.copy2(src_path, os.path.join(cache_dir, anim_name))
+
+    return {
+        OPTIMIZED_WIDTHS[0]: {"filename": still_name, "width": still_w, "height": still_h},
+        ANIMATION_MAX_WIDTH: {"filename": anim_name, "width": out_w, "height": out_h},
+    }
+
+
 def process_images(page):
-    """Generate optimized JPEG versions of all images for a page.
+    """Generate optimized versions of all images for a page.
+
+    Still images become JPEGs at several widths. Animated PNGs (.png or
+    .apng) become an animated WebP plus a still; see encode_animation.
 
     Uses .image-cache/ to avoid re-encoding unchanged images.
     Returns a dict mapping original filename to version info.
@@ -337,14 +500,21 @@ def process_images(page):
         # Cache miss -- generate optimized versions
         try:
             im = Image.open(src_path)
-            im = ImageOps.exif_transpose(im)
 
-            if im.mode in ("RGBA", "LA", "PA"):
-                bg = Image.new("RGB", im.size, (255, 255, 255))
-                bg.paste(im, mask=im.split()[-1])
-                im = bg
-            elif im.mode != "RGB":
-                im = im.convert("RGB")
+            if getattr(im, "is_animated", False):
+                versions = encode_animation(im, src_path, stem, cache_dir)
+                for v in versions.values():
+                    shutil.copy2(
+                        os.path.join(cache_dir, v["filename"]),
+                        os.path.join(dest_dir, v["filename"]),
+                    )
+                with open(meta_path, "w") as f:
+                    json.dump(versions, f)
+                image_info[img_name] = versions
+                im.close()
+                continue
+
+            im = flatten_to_rgb(ImageOps.exif_transpose(im))
 
             orig_w, orig_h = im.size
             versions = {}
@@ -707,6 +877,9 @@ def build():
         bfr_dest = os.path.join(DIST_DIR, "bfr")
         os.makedirs(bfr_dest, exist_ok=True)
         shutil.copy2(bfr_src, os.path.join(bfr_dest, "index.html"))
+
+    print("Writing redirects...")
+    render_redirects()
 
     total = len(posts) + len(interests)
     print(f"Built {total} pages + index -> dist/")
