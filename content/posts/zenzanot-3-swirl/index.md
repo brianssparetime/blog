@@ -1,5 +1,5 @@
 ---
-title: "Project ZenzaNOT (4/4):  What makes a lens swirl"
+title: "Project ZenzaNOT (3/3):  What makes a lens swirl"
 description: What swirl actually is, and which optical properties of a lens produce it
 date: 2026-11-01
 image: 54385488070_29efe2e8d9_o Helios 44 RFE.jpg

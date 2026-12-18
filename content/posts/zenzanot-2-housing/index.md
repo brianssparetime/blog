@@ -1,5 +1,5 @@
 ---
-title: "Project ZenzaNOT (2/4):  The 3d printed lens housing and SCADwright"
+title: "Project ZenzaNOT (2/3):  The 3d printed lens housing and SCADwright"
 description: A snap-together 3d printed housing for the Bronica S2, using SCADwright
 date: 2026-11-01
 image: housing/IMG_2834 v15a top, v13f center, v16d bottom.jpeg
@@ -13,7 +13,7 @@ tags:
 ---
 
 
-This post covers the 3d printed lens housing, the new SCAD language I built to engineer it ([SCADwright](https://github.com/brianssparetime/SCADwright)), and some bonus stuff I built along the way.  [Part 1](/posts/zenzanot-1-lens/) covers the final lenses; [Part 3](/posts/zenzanot-3-process/) covers the design process; [Part 4](/posts/zenzanot-4-swirl/) covers what I've learned about producing swirl in optical designs.
+This post covers the 3d printed lens housing, the new SCAD language I built to engineer it ([SCADwright](https://github.com/brianssparetime/SCADwright)), and some bonus stuff I built along the way.  [Part 1](/posts/zenzanot-1-lens/) covers the final lenses and the design process; [Part 3](/posts/zenzanot-3-swirl/) covers what I've learned about producing swirl in optical designs.
 
 ![The v13f housing on the S2](housing/IMG_2742 Medium mounted 45.jpeg)
 
