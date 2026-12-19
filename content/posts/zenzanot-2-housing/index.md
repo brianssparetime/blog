@@ -1,5 +1,5 @@
 ---
-title: "Project ZenzaNOT (2/3):  The 3d printed lens housing and SCADwright"
+title: "Project ZenzaNOT (2/3):  The 3d printed meta-parametric lens housing and SCADwright"
 description: A snap-together 3d printed housing for the Bronica S2, using SCADwright
 date: 2026-11-01
 image: housing/IMG_2834 v15a top, v13f center, v16d bottom.jpeg

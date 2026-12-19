@@ -13,7 +13,6 @@ tags:
 ---
 
 
-This post covers the art-bokeh multi-element lenses I designed and built for the Bronica S2.  [Part 2](/posts/zenzanot-2-housing/) covers the 3d printed lens housing, the new SCAD language I built to engineer it ([SCADwright](https://github.com/brianssparetime/SCADwright)), and some bonus stuff I built along the way;  [Part 3](/posts/zenzanot-3-swirl/) covers what I've learned about producing swirl in optical designs.
 
 ```gallery The ZenzaNOT lenses
 ![Mounted, from 45 degrees (sorry I suck at painting!)](housing/IMG_2742 Medium mounted 45.jpeg)
@@ -288,6 +287,11 @@ But I've been pushing and testing on this for months, and the proof is in the pu
 I don't think these are footsteps worth following, but in the interests of transparency, [here's my design project folder](https://github.com/brianssparetime/bronica_lens_design).
 
 [I have a separate repo for the 3d printed lens housing](https://github.com/brianssparetime/bronica-lens-housing), which is much more useful.
+
+## More about this project:
+
+ [Part 2](/posts/zenzanot-2-housing/) covers the 3d printed lens housing, the new SCAD language I built to engineer it ([SCADwright](https://github.com/brianssparetime/SCADwright)), and some bonus stuff I built along the way;  [Part 3](/posts/zenzanot-3-swirl/) covers what I've learned about producing swirl in optical designs.
+
 
 ##  Lens Design Resources:
 
