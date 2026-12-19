@@ -16,6 +16,13 @@ I need my superwide, but chunky and on the cheap.
 
 While your mom fits those criteria, we're talking today about the Nikkor DC 40mm f4 - my favorite lens from the Bronica S2/EC system.  Having looked at one of the [longest focal lens for the system](https://www.reddit.com/r/AnalogCommunity/comments/1h1fw50/bronica_s2a_telephoto_madness_the_komura_500mm_f7/), I thought I'd now look at the shortest.
 
+```gallery
+![](anubfegp43re1.jpg)
+![](hcgifbgp43re1.jpg)
+![](4z8gabhp43re1.jpg)
+![](3sky1dgp43re1.jpg)
+```
+
 On the used market, a Bronica body costs only 10-20% of what a Hasselblad goes for.
 
 The 40mm lens costs about as much as a working Bronica body of lesser condition.  I got my lens for about half its usual price because it had a fungus spot, which a UVC lamp and some cleaning soon extirpated.  Note the Nikkor 40mm comes in D and DC versions: the DC is just a newer multicoated version of the D.  Also note that there is second 40mm lens for the system, made by Bronica itself after its divorce from Nikon, and branded as a Zenzanon.  This one is also f/4, but is a pancake instead of foghorn, and unfortunately 2-3x the price of the Nikkor when it comes up.  I'd like to try it one day, but that's another story.
@@ -35,8 +42,3 @@ Although it is not a macro, this lens also has a great minimum focusing distance
 Overall, this lens has been my favorite for the system by a fairly wide margin - I've taken more photos with the Nikkor-D than with all the other lenses I have for the S2 combined.  Despite it's size, I've carried this thing through 10 different countries and it's unlike anything else I own in performance and field of view. 
 
 [Here is a gallery of some of my photos taken with this lens on my S2 over the last year.](https://www.flickr.com/photos/brianssparetime/albums/72177720323020580/)  *(Please note that vignetting has been added to most of these photos in post).*
-
-<img src="anubfegp43re1.jpg" alt="The little known alternative to the Hasselblad SWC: the Nikkor D 40mm f4 aka the Bronica SWF/F (Super Wide & Fucking Fat)">
-<img src="hcgifbgp43re1.jpg" alt="The little known alternative to the Hasselblad SWC: the Nikkor D 40mm f4 aka the Bronica SWF/F (Super Wide & Fucking Fat)">
-<img src="4z8gabhp43re1.jpg" alt="The little known alternative to the Hasselblad SWC: the Nikkor D 40mm f4 aka the Bronica SWF/F (Super Wide & Fucking Fat)">
-<img src="3sky1dgp43re1.jpg" alt="The little known alternative to the Hasselblad SWC: the Nikkor D 40mm f4 aka the Bronica SWF/F (Super Wide & Fucking Fat)">
