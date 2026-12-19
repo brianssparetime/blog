@@ -28,9 +28,11 @@ I decided to go for the regular metered version of the Kiev prism (TTL), but the
 *Note:  the EC series uses an entirely different mechanism to attach finders/prism, so this will not work for those cameras.  (But if anyone feels like giving me another Kiev prism on the cheap, I think it's doable.)*
 
 
-<img src="full-front.JPG" alt="front-view">
-<img src="full-angle.JPG" alt="angle2-view">
-<img src="full-angle-view.jpeg" alt="angle-view">
+```gallery
+![](full-front.JPG)
+![](full-angle.JPG)
+![](full-angle-view.jpeg)
+```
 
 
 
@@ -71,23 +73,11 @@ The plate arrived.  I sanded the rough edges. Then I GENTLY gave each of the hol
 I screwed back in the 8 screws and it was a perfect fit.  Measure once, cut thrice, get smart, measure 14 times, and cut once more, my grandpa used to say.
 
 
-<img src="templates-old-new.jpeg" alt="templates-old-new">
-*The 14 printouts to measure/improve the accuracy of the cad file, one of the hand prototypes (left), the factory plate (right), and my plate installed*
-<BR><BR><BR>
-
-
-
-
-<img src="New-plate-compare-wlf.jpeg" alt="new-plate-compare">
-*new finder plate compared with the WLF.  Note the two front sides are facing each other.*
-<BR><BR><BR>
-
-
-
-  
-<img src="detail1.jpeg" alt="detail1">
-*countersink lets the screws sit nearly flush*
-<BR><BR><BR>
+```gallery
+![The 14 printouts to measure/improve the accuracy of the cad file, one of the hand prototypes (left), the factory plate (right), and my plate installed](templates-old-new.jpeg)
+![new finder plate compared with the WLF.  Note the two front sides are facing each other.](New-plate-compare-wlf.jpeg)
+![countersink lets the screws sit nearly flush](detail1.jpeg)
+```
 
 
 ### problem #2 back side grooves
@@ -99,17 +89,11 @@ I don't have fancy tools, so I just used a small hand file.  Because the notches
 
 *The final grooves are ~2mm tall (NOT counting the baseplate).  Each is 6-7mm wide, and they are 33.5mm apart (16.75mm from the centerline).  You could probably get away with a narrower groove, but that's the width of the file I had.*
 
-<img src="back-notches.jpeg" alt="backi-notches">
-*back notches head on*
-<BR><BR><BR>
-
-<img src="detail2.jpeg" alt="detail2">
-*Detail showing the notches*
-<BR><BR><BR>
-
-<img src="underside.jpeg" alt="underside">
-*My plate installed.*
-<BR><BR><BR>
+```gallery
+![back notches head on](back-notches.jpeg)
+![Detail showing the notches](detail2.jpeg)
+![My plate installed.](underside.jpeg)
+```
 
 
 
