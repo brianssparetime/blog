@@ -4,6 +4,7 @@
 import html as html_mod
 import json
 import os
+import posixpath
 import re
 import shutil
 from urllib.parse import quote, unquote
@@ -29,6 +30,8 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".apng", ".gif", ".svg"}
 # Copied through untouched; everything else gets resized JPEG versions.
 PASSTHROUGH_EXTS = {".gif", ".svg"}
 MEDIA_EXTS = {".mp4", ".webm", ".mov"}
+# A link to a file in the page's own folder: no scheme, not site-absolute.
+LOCAL_HREF_RE = re.compile(r'href="([^"#?:/][^"#?:]*)(?:[#?][^"]*)?"')
 OPTIMIZED_WIDTHS = [400, 1000, 2000]
 JPEG_QUALITY = 80
 # Animated PNGs become one animated WebP no wider than the text column.
@@ -319,6 +322,7 @@ def collect_pages(subdir, page_type):
         files = list_page_files(page_dir)
         images = [fn for fn in files if os.path.splitext(fn)[1].lower() in IMAGE_EXTS]
         media = [fn for fn in files if os.path.splitext(fn)[1].lower() in MEDIA_EXTS]
+        downloads = linked_downloads(html, files, images, media)
 
         output_dir = os.path.join(subdir, name)
 
@@ -334,6 +338,7 @@ def collect_pages(subdir, page_type):
             "has_gallery": has_gallery,
             "images": images,
             "media": media,
+            "downloads": downloads,
             "source_dir": page_dir,
             "output_dir": output_dir,
             "page_type": page_type,
@@ -359,13 +364,31 @@ def list_page_files(page_dir):
     return found
 
 
+def linked_downloads(html, files, images, media):
+    """Return the files in a page's folder that the page links to.
+
+    A post offers a download by keeping the file beside index.md and linking
+    it: [the PDF](plate.pdf). Only linked files count, so notes or working
+    files left in the folder are never published. Images and media are
+    handled on their own and are left out here.
+    """
+    handled = set(images) | set(media) | {"index.md"}
+    candidates = set(files) - handled
+    found = []
+    for href in LOCAL_HREF_RE.findall(html):
+        target = posixpath.normpath(unquote(html_mod.unescape(href)))
+        if target in candidates and target not in found:
+            found.append(target)
+    return found
+
+
 def copy_page_media(page):
-    """Copy video/audio files referenced by a page straight through to dist."""
-    if not page["media"]:
+    """Copy a page's video/audio files and linked downloads straight through to dist."""
+    if not page["media"] and not page["downloads"]:
         return
     dest_dir = os.path.join(DIST_DIR, page["output_dir"])
     os.makedirs(dest_dir, exist_ok=True)
-    for fn in page["media"]:
+    for fn in page["media"] + page["downloads"]:
         dest = os.path.join(dest_dir, fn)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copy2(os.path.join(page["source_dir"], fn), dest)
