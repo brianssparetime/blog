@@ -27,7 +27,7 @@ I never had one of these as a kid, but they were quite popular in the 80s and I 
 ![](inspo/Big+Dig+Metal-130703145-133680518.jpeg)
 ```
 
-Projects almost always start as musings in my notebook, where I try to mostly work out the main problems of a design.  Here, on the first page, I'm working out how many degrees of movement we should have (does the scoop move, or just the two arms?).  I'm also thinking of ways I can re-use existing things, like using an office chair's bottom as the base, or a snow shovel for the scoop.  The second image shows me figuring out how I'm going to fit all the arms, levers, and linkages within the width of a 2x4.
+Projects almost always start as musings in my notebook, where I try to mostly work out the main problems of a design.  Here, on the first page, I'm working out how many degrees of movement we should have (does the scoop move, or just the two arms?).  I'm also thinking of ways I can re-use existing things, like using an office chair's bottom as the base, or a snow shovel for the scoop, or bowden cables instead of linkages.  The second image shows me figuring out how I'm going to fit all the arms, levers, and linkages within the width of a 2x4.
 
 ```gallery Design Notebook
 ![](design-notebook/IMG_3212.jpeg)
