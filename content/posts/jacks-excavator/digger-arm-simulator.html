@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digger arm simulator</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #22262b; --muted: #6b7280; --line: #d8d4ca;
+    --near: #2a6fb0; --far: #b5651d; --rod: #2f8f83; --hit: #d03b3b;
+    --sand: #eadfc4; --wood: #c9c2b4; --steel: #6f7c8a; --grid: rgba(0,0,0,.08);
+    --env: rgba(181,101,29,.12); --envline: rgba(181,101,29,.6);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17191c; --panel: #202327; --ink: #e7e9ec; --muted: #9aa3ad; --line: #353a40;
+      --near: #6aa9e9; --far: #e3a05c; --rod: #5cc6b8; --hit: #ff6b6b;
+      --sand: #3a3426; --wood: #4a4740; --steel: #b4bfcb; --grid: rgba(255,255,255,.08);
+      --env: rgba(227,160,92,.14); --envline: rgba(227,160,92,.65);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 2.3px; font-family: inherit; }
+  .board { stroke-width: .3; stroke-linejoin: round; fill-opacity: .4; }
+  .near { stroke: var(--near); fill: var(--near); }
+  .far { stroke: var(--far); fill: var(--far); }
+  .rod { stroke: var(--rod); fill: var(--rod); }
+  .hit { stroke: var(--hit); fill: var(--hit); fill-opacity: .7; }
+  .scoop { fill: var(--steel); fill-opacity: .55; stroke: var(--steel); stroke-width: .35; stroke-linejoin: round; }
+  .adapter { fill: var(--ink); fill-opacity: .35; stroke: var(--ink); stroke-width: .2; }
+  .pin { fill: var(--panel); stroke: var(--ink); stroke-width: .3; }
+  .grip-near { fill: var(--near); }
+  .grip-far { fill: var(--far); }
+  .wood { fill: var(--wood); }
+  .sand { fill: var(--sand); }
+  .ground { stroke: var(--ink); stroke-width: .3; }
+  .gridline { stroke: var(--grid); stroke-width: .2; }
+  .axis { stroke: var(--ink); stroke-width: .3; }
+  .env { fill: none; stroke: var(--envline); stroke-width: .9; stroke-linecap: round; opacity: .3; }
+  .upright { fill: var(--wood); stroke: var(--muted); }
+  .scoop.bad { fill: var(--hit); stroke: var(--hit); }
+  .envbad { fill: none; stroke: var(--hit); stroke-width: .9; stroke-linecap: round; opacity: .3; }
+  .badzone { fill: var(--hit); fill-opacity: .1; stroke: var(--hit); stroke-width: .25; stroke-dasharray: 1 1; }
+  .badline { stroke: var(--hit); stroke-width: .25; stroke-dasharray: 1 1; }
+  svg text.badlabel { fill: var(--hit); }
+  .reach { stroke: var(--far); stroke-width: .3; stroke-dasharray: 1 1; }
+  .reach-label { fill: var(--far); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 18px; height: 6px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  #live { margin-top: 10px; min-height: 2.8em; }
+  #warn { margin-top: 4px; font-weight: 600; }
+  #warn.note { color: var(--muted); font-weight: 400; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  td { padding: 4px 0; border-top: 1px solid var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ctl { margin-bottom: 8px; }
+  .ctl .row { display: flex; justify-content: space-between; gap: 8px; }
+  .ctl .val { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  input[type=range] { width: 100%; margin: 2px 0 0; accent-color: var(--near); }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; cursor: pointer; }
+  .check input { margin-top: 3px; accent-color: var(--near); }
+  .floor { fill: var(--wood); }
+  button {
+    font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); cursor: pointer; margin-right: 6px;
+  }
+  button:hover { border-color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>Digger arm simulator</h1>
+<main>
+  <section class="panel">
+    <svg id="view" viewBox="-24 -46 96 89" role="img" aria-label="Side view of the digger arm">
+      <g id="static"></g>
+      <g id="envelope"></g>
+      <g id="arm"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--near)"></i>Near arm and its handle</span>
+      <span><i style="background:var(--far)"></i>Far arm and its handle</span>
+      <span><i style="background:var(--steel)"></i>Scoop and adapter</span>
+      <span><i style="background:var(--rod)"></i>Far arm linkage</span>
+      <span>All boards drawn at true 1-1/2 in width</span>
+      <span><i style="background:var(--envline)"></i>Where the scoop lip can go</span>
+      <span><i style="background:var(--hit)"></i>Possible but bad: feet zone, or too deep</span>
+    </div>
+    <div id="live"></div>
+    <div id="warn"></div>
+    <table id="readouts"></table>
+  </section>
+
+  <section class="panel">
+    <h2>Motion</h2>
+    <label class="check"><input type="checkbox" id="hard"> Hard floor: the scoop cannot go below the ground</label>
+    <div style="margin-bottom:10px">
+      <button id="play">Pause</button>
+      <button id="reset">Reset all</button>
+    </div>
+    <div id="poseControls"></div>
+    <div id="controls"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // All lengths in inches, all angles in degrees. Side view: x is forward
+  // (away from the operator), y is up, ground at y = 0, main pivot at x = 0.
+  var BOARD = 1.5;    // width of a 1x2
+  var MARGIN = 1.5;   // hole to board end
+  // Feed scoop and its adapter plate, from scoop_mount.py and the listing.
+  // The far arm runs down the outside of the scoop's back wall, its narrow
+  // edge against the wall; the floor leaves the wall at a right angle.
+  var SCOOP_BACK = 3.54;    // back wall height (90 mm)
+  var SCOOP_FLOOR = 7.87;   // floor length, back wall to lip (200 mm)
+  var SCOOP_LIP = 0.4;      // height of the side wall at the lip
+  var END_RISE = 0.39;      // far arm end above the scoop floor (10 mm)
+  var SLEEVE_TOP = 3.55;    // adapter sleeve, from arm end back up the arm
+  var SLEEVE_BOTTOM = 0.80; // adapter's lower edge, past the arm end
+  var SLEEVE_WALL = 0.39;   // sleeve wall outside the arm (10 mm)
+  // Base: the 1x4 uprights lean toward the arms, and nothing on the base
+  // reaches forward of them. Lengths of the base boards are schematic.
+  var UPRIGHT_TILT = 30;    // degrees from vertical, toward the arms
+  var UPRIGHT_W = 3.5;      // 1x4
+  var BASE_TOP = 7.5;       // top of the middle 2x4 of the upper base
+  var BASE_LEN = 22;        // drawn length only
+  var FEET_H = 6;           // height of the feet zone above the ground
+  var X0 = -24, X1 = 72, YTOP = 46, YSAND = 28, YAXIS = 32;
+
+  var SPEC = [
+    { group: 'Boards' },
+    { id: 'near', label: 'Near arm, pivot to elbow', min: 10, max: 30, step: 0.25, val: 24,
+      show: function (v) { return num(v) + ' in (cut ' + num(v + 2 * MARGIN) + ' in)'; } },
+    { id: 'far', label: 'Far arm, cut length', min: 14, max: 36, step: 0.25, val: 20,
+      show: function (v) { return num(v) + ' in'; } },
+    { id: 'crank', label: 'Far arm linkage hole on the far arm handle, above main pivot', min: 2, max: 8, step: 0.25, val: 4,
+      show: function (v) { return num(v) + ' in'; } },
+    { id: 'tail', label: 'Far arm linkage hole on the far arm, past the elbow', min: 2, max: 8, step: 0.25, val: 4,
+      show: function (v) { return num(v) + ' in'; } },
+    { id: 'rodx', label: 'Far arm linkage, longer than pivot-to-elbow by', min: -3, max: 4, step: 0.125, val: -0.5,
+      show: function (v) { return (v > 0 ? '+' : '') + num(v) + ' in (' + num(p.near + v) + ' in hole to hole)'; } },
+    { id: 'handle', label: 'Handles, height above pivot', min: 6, max: 16, step: 0.25, val: 10.5,
+      show: function (v) { return num(v) + ' in (cut ' + num(v + MARGIN) + ' in)'; } },
+    { id: 'pivot', label: 'Main pivot, height above ground', min: 6, max: 16, step: 0.25, val: 10.5,
+      show: function (v) { return num(v) + ' in'; } },
+    { group: 'Near arm handle' },
+    { id: 'delta', label: 'Angle between near arm and its handle', min: 0, max: 150, step: 1, val: 60,
+      show: function (v) { return num(v) + ' deg'; } },
+    { group: 'Range of motion' },
+    { id: 'aMin', label: 'Near arm, lowest (from horizontal)', min: -45, max: 20, step: 1, val: -10,
+      show: function (v) { return num(v) + ' deg'; } },
+    { id: 'aMax', label: 'Near arm, highest (from horizontal)', min: 20, max: 90, step: 1, val: 70,
+      show: function (v) { return num(v) + ' deg'; } },
+    { id: 'bIn', label: 'Far arm, inner limit (toward operator from vertical; negative stays outward)', min: -30, max: 45, step: 1, val: 20,
+      show: function (v) { return num(v) + ' deg'; } },
+    { id: 'bOut', label: 'Far arm, outer limit (away from operator from vertical)', min: 30, max: 90, step: 1, val: 60,
+      show: function (v) { return num(v) + ' deg'; } },
+    { group: 'Bad zones (shown in red)' },
+    { id: 'feet', label: 'Feet: scoop at foot height closer to the main pivot than', min: 0, max: 24, step: 0.5, val: 8,
+      show: function (v) { return num(v) + ' in'; } },
+    { id: 'deep', label: 'Too deep: scoop lower than this below ground', min: 3, max: 24, step: 0.5, val: 9,
+      show: function (v) { return num(v) + ' in'; } },
+    { group: 'Animation' },
+    { id: 'sweep', label: 'Time for one sweep', min: 1, max: 6, step: 0.5, val: 2.5,
+      show: function (v) { return num(v) + ' s'; } }
+  ];
+
+  var p = {};                       // current parameters
+  var pose = { a: 0, b: 0 };        // near arm angle, far arm angle
+  var playing = true;               // the animation starts on its own
+  var lastTs = null;
+  var path = null, pathS = 0;       // animation path around the edge of the reachable range, and position along it
+  var stats = null;
+  var hardFloor = false;            // when true, the ground is solid and the scoop cannot enter it
+
+  function $(id) { return document.getElementById(id); }
+  function num(v) { return String(Math.round(v * 100) / 100); }
+  function rad(d) { return d * Math.PI / 180; }
+  function f2(v) { return v.toFixed(2); }
+  function add(pt, d, k) { return { x: pt.x + d.x * k, y: pt.y + d.y * k }; }
+  function feet(v) {
+    if (Math.abs(v) < 0.25) { v = 0; }
+    var sign = v < 0 ? '-' : '';
+    v = Math.abs(v);
+    var ft = Math.floor(v / 12);
+    var inch = Math.round((v - ft * 12) * 2) / 2;
+    if (inch >= 12) { ft += 1; inch = 0; }
+    return sign + (ft ? ft + ' ft ' : '') + inch + ' in';
+  }
+
+  function baseGeom() {
+    var t = rad(UPRIGHT_TILT);
+    var d = { x: Math.sin(t), y: Math.cos(t) };
+    var P = { x: 0, y: p.pivot };
+    var bot = add(P, d, -(p.pivot - 4.5) / Math.cos(t));    // upright foot, at the bottom of the upper base
+    return { top: add(P, d, MARGIN), bot: bot, front: bot.x };
+  }
+  function distSeg(pt, a, b) {
+    var vx = b.x - a.x, vy = b.y - a.y;
+    var t = ((pt.x - a.x) * vx + (pt.y - a.y) * vy) / (vx * vx + vy * vy);
+    t = Math.max(0, Math.min(1, t));
+    var dx = pt.x - (a.x + vx * t), dy = pt.y - (a.y + vy * t);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function segDist(a1, a2, b1, b2) {
+    function side(p, q, x) { return (q.x - p.x) * (x.y - p.y) - (q.y - p.y) * (x.x - p.x); }
+    if (side(a1, a2, b1) * side(a1, a2, b2) < 0 && side(b1, b2, a1) * side(b1, b2, a2) < 0) { return 0; }
+    return Math.min(distSeg(a1, b1, b2), distSeg(a2, b1, b2), distSeg(b1, a1, a2), distSeg(b2, a1, a2));
+  }
+  // True when any part of the scoop's side profile is inside the base or an upright.
+  function hitsBase(heel, lip, backTop) {
+    var g = baseGeom(), pts = [backTop], i;
+    for (i = 0; i <= 8; i++) {
+      pts.push({ x: heel.x + (lip.x - heel.x) * i / 8, y: heel.y + (lip.y - heel.y) * i / 8 });
+    }
+    return pts.some(function (pt) {
+      return (pt.x <= g.front && pt.y <= BASE_TOP) || distSeg(pt, g.top, g.bot) < UPRIGHT_W / 2 + 0.25;
+    });
+  }
+
+  // Positions of every joint for a given pose.
+  function solve(aDeg, bDeg) {
+    var al = rad(aDeg), be = rad(bDeg);
+    var P = { x: 0, y: p.pivot };
+    var a = { x: Math.cos(al), y: Math.sin(al) };            // along near arm
+    var u = { x: -Math.sin(be), y: Math.cos(be) };           // along crank and tail
+    var f = { x: -u.x, y: -u.y };                            // along far arm, toward scoop
+    var h = { x: Math.cos(al + rad(p.delta)), y: Math.sin(al + rad(p.delta)) };
+    var lfe = Math.max(0, p.far - MARGIN - p.tail);          // elbow to end of far arm
+    var E = add(P, a, p.near);
+    // The far arm linkage joins a hole on the far arm (past the elbow) to a
+    // hole on the far arm handle (above the main pivot). When both holes sit
+    // the same distance from their pivots and the linkage is as long as
+    // pivot-to-elbow, the far arm turns exactly as far as its handle.
+    var r = p.crank, L = p.near + p.rodx;
+    var T = add(E, u, p.tail);                               // linkage hole on the far arm
+    var tx = T.x - P.x, ty = T.y - P.y, d = Math.sqrt(tx * tx + ty * ty);
+    var linked = d > 1e-6 && d < r + L && d > Math.abs(L - r);
+    var C = add(P, u, r);                                    // linkage hole on the far arm handle
+    if (linked) {
+      var along = (r * r - L * L + d * d) / (2 * d);
+      var off = Math.sqrt(Math.max(0, r * r - along * along));
+      var bx = P.x + along * tx / d, by = P.y + along * ty / d;
+      var c1 = { x: bx - off * ty / d, y: by + off * tx / d };
+      var c2 = { x: bx + off * ty / d, y: by - off * tx / d };
+      C = (a.x * u.y - a.y * u.x) >= 0 ? c1 : c2;            // keep the linkage uncrossed
+      if (off < 0.5) { linked = false; }                     // rod and crank in line: the linkage locks
+    }
+    var hfar = { x: (C.x - P.x) / r, y: (C.y - P.y) / r };   // along the far arm handle
+    var rl = Math.sqrt((T.x - C.x) * (T.x - C.x) + (T.y - C.y) * (T.y - C.y)) || 1;
+    var rd = { x: (T.x - C.x) / rl, y: (T.y - C.y) / rl };
+    var rodA = add(C, rd, -MARGIN), rodB = add(T, rd, MARGIN);
+    var above = a.x * (C.y - P.y) - a.y * (C.x - P.x) > 0;   // crank pin on the upper side of the near arm
+    var binds = !linked || !above ||
+      segDist(rodA, rodB, add(P, a, -MARGIN), add(E, a, MARGIN)) < BOARD;
+    var q = { x: f.y, y: -f.x };                             // across the far arm, toward the operator when it hangs
+    var armEnd = add(E, f, lfe);
+    var heel = add(add(armEnd, f, END_RISE), q, BOARD / 2);  // where the back wall meets the floor
+    var lip = add(heel, q, SCOOP_FLOOR);                     // cutting edge
+    // The scoop is wider than the arm assembly, so it cannot pass through
+    // the near arm, the rod, or either handle.
+    var backTop = add(heel, f, -SCOOP_BACK);
+    var scoopEdges = [[backTop, heel], [heel, lip], [lip, backTop]];
+    var boards = [
+      [add(P, a, -MARGIN), add(E, a, MARGIN)],
+      [rodA, rodB],
+      [add(P, h, -MARGIN), add(P, h, p.handle)],
+      [add(P, hfar, -MARGIN), add(P, hfar, p.handle)]
+    ];
+    // Bad but possible: the scoop in the feet zone, or dug deeper than wanted.
+    var inFeet = false, i;
+    for (i = 0; i <= 8; i++) {
+      var sx = heel.x + (lip.x - heel.x) * i / 8, sy = heel.y + (lip.y - heel.y) * i / 8;
+      if (sx < p.feet && sy < FEET_H && sy > -1) { inFeet = true; }
+    }
+    var tooDeep = Math.min(heel.y, lip.y) < -p.deep;
+    // On a hard floor no part of the scoop or its adapter can go below the ground.
+    var ad1 = add(add(armEnd, f, SLEEVE_BOTTOM), q, -BOARD / 2 - SLEEVE_WALL);
+    var ad2 = add(add(armEnd, f, SLEEVE_BOTTOM), q, BOARD / 2);
+    var hitFloor = hardFloor && Math.min(heel.y, lip.y, backTop.y, ad1.y, ad2.y) < -0.01;
+    var hitArm = scoopEdges.some(function (e) {
+      return boards.some(function (b) { return segDist(e[0], e[1], b[0], b[1]) < BOARD / 2 + 0.25; });
+    });
+    return {
+      P: P, a: a, u: u, f: f, h: h, hfar: hfar, E: E, q: q, rodA: rodA, rodB: rodB,
+      lean: Math.atan2(-hfar.x, hfar.y) * 180 / Math.PI,   // far arm handle, degrees from vertical toward the operator
+      armEnd: armEnd, heel: heel,
+      tip: lip,
+      low: Math.min(heel.y, lip.y),
+      hitBase: hitsBase(heel, lip, backTop),
+      hitArm: hitArm,
+      badFeet: inFeet, badDeep: tooDeep, hitFloor: hitFloor,
+      pinH: C,
+      pinT: T,
+      // Rod runs above the near arm board in the same plane; it touches when
+      // the perpendicular gap between their centrelines drops to one board width.
+      hit: binds
+    };
+  }
+
+  // A board drawn to scale: a rectangle of true width centred on the line p1 to p2.
+  function line(p1, p2, cls, w) {
+    var dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var k = (w || BOARD) / 2, ox = -dy / len * k, oy = dx / len * k;
+    var c = [[p1.x + ox, p1.y + oy], [p2.x + ox, p2.y + oy], [p2.x - ox, p2.y - oy], [p1.x - ox, p1.y - oy]];
+    return '<polygon class="board ' + cls + '" points="' +
+      c.map(function (q) { return f2(q[0]) + ',' + f2(-q[1]); }).join(' ') + '"/>';
+  }
+  function dot(pt, r, cls) {
+    return '<circle class="' + cls + '" cx="' + f2(pt.x) + '" cy="' + f2(-pt.y) + '" r="' + r + '"/>';
+  }
+  function text(x, y, s, anchor, cls) {
+    return '<text x="' + f2(x) + '" y="' + f2(-y) + '" text-anchor="' + (anchor || 'start') + '"' +
+      (cls ? ' class="' + cls + '"' : '') + '>' + s + '</text>';
+  }
+  function rect(x, y, w, h, cls) {   // x, y = lower left corner in world units
+    return '<rect class="' + cls + '" x="' + f2(x) + '" y="' + f2(-(y + h)) + '" width="' + f2(w) + '" height="' + f2(h) + '"/>';
+  }
+
+  function drawStatic() {
+    var s = '';
+    s += rect(X0, -YSAND, X1 - X0, YSAND, hardFloor ? 'floor' : 'sand');
+    for (var x = X0; x <= X1; x += 12) {
+      s += '<line class="gridline" x1="' + x + '" y1="' + (-YTOP) + '" x2="' + x + '" y2="' + YAXIS + '"/>';
+    }
+    // Schematic base: lower base, upper base, seat board, leaning upright.
+    var g = baseGeom();
+    s += rect(g.front - BASE_LEN, 0, BASE_LEN, 4.5, 'wood');
+    s += rect(g.front - BASE_LEN, 4.5, BASE_LEN, 3, 'wood');
+    s += rect(g.front - BASE_LEN, 7.5, BASE_LEN - 8, 1.5, 'wood');
+    s += line(g.top, g.bot, 'upright', UPRIGHT_W);
+    s += text(g.front - BASE_LEN / 2 - 4, 10, 'seat', 'middle');
+    // Bad zones: where the feet are, and the depth counted as too deep.
+    if (p.feet > g.front) {
+      s += rect(g.front, 0, p.feet - g.front, FEET_H, 'badzone');
+      s += text((g.front + p.feet) / 2, FEET_H + 1, 'feet', 'middle', 'badlabel');
+    }
+    if (!hardFloor) {
+      s += '<line class="badline" x1="' + X0 + '" y1="' + p.deep + '" x2="' + X1 + '" y2="' + p.deep + '"/>';
+      s += text(X1 - 1, -p.deep - 3, 'too deep', 'end', 'badlabel');
+    }
+    s += '<line class="ground" x1="' + X0 + '" y1="0" x2="' + X1 + '" y2="0"/>';
+    // Scale in feet, zero at the main pivot.
+    s += '<line class="axis" x1="' + X0 + '" y1="' + YAXIS + '" x2="' + X1 + '" y2="' + YAXIS + '"/>';
+    for (var t = X0; t <= X1; t += 6) {
+      var major = t % 12 === 0;
+      s += '<line class="axis" x1="' + t + '" y1="' + YAXIS + '" x2="' + t + '" y2="' + (YAXIS + (major ? 2 : 1)) + '"/>';
+      if (major) {
+        var anchor = t === X0 ? 'start' : (t === X1 ? 'end' : 'middle');
+        s += text(t, -(YAXIS + 4.8), t === 0 ? '0' : (t / 12) + ' ft', anchor);
+      }
+    }
+    $('static').innerHTML = s;
+  }
+
+  // Sample the whole range once per parameter change.
+  function computeStats() {
+    var N = 60, i, j, k, s;
+    var st = { maxX: -Infinity, maxPose: null, minY: Infinity, gMax: -Infinity, gMin: Infinity, anyHit: false, anyBase: false, anyArm: false, anyFeet: false, anyDeep: false, anyFloor: false, badDots: [], dots: [], leanMin: Infinity, leanMax: -Infinity };
+    for (i = 0; i <= N; i++) {
+      for (j = 0; j <= N; j++) {
+        var a = p.aMin + (p.aMax - p.aMin) * i / N;
+        var b = -p.bIn + (p.bOut + p.bIn) * j / N;
+        s = solve(a, b);
+        if (s.hit) { st.anyHit = true; continue; }
+        if (s.hitBase) { st.anyBase = true; continue; }
+        if (s.hitArm) { st.anyArm = true; continue; }
+        if (s.hitFloor) { st.anyFloor = true; continue; }
+        if (s.badFeet) { st.anyFeet = true; }
+        if (s.badDeep) { st.anyDeep = true; }
+        (s.badFeet || s.badDeep ? st.badDots : st.dots).push('M' + f2(s.tip.x) + ',' + f2(-s.tip.y) + 'h.01');
+        if (s.tip.x > st.maxX) { st.maxX = s.tip.x; st.maxPose = s; }
+        if (s.low < st.minY) { st.minY = s.low; }
+        if (s.lean < st.leanMin) { st.leanMin = s.lean; }
+        if (s.lean > st.leanMax) { st.leanMax = s.lean; }
+        if (s.tip.y <= (hardFloor ? 0.75 : 0)) {   // on a hard floor, within 3/4 in counts as touching
+          if (s.tip.x > st.gMax) { st.gMax = s.tip.x; }
+          if (s.tip.x < st.gMin) { st.gMin = s.tip.x; }
+        }
+      }
+    }
+    stats = st;
+  }
+
+  function drawEnvelope() {
+    var s = '<path class="env" d="' + stats.dots.join('') + '"/>' +
+      '<path class="envbad" d="' + stats.badDots.join('') + '"/>';
+    if (stats.maxPose) {
+      var t = stats.maxPose.tip;
+      s += '<line class="reach" x1="' + f2(t.x) + '" y1="' + f2(-t.y) + '" x2="' + f2(t.x) + '" y2="' + YAXIS + '"/>';
+      var anchor = t.x > X1 - 14 ? 'end' : 'middle';
+      s += text(t.x, -(YAXIS + 8.6), 'max reach ' + feet(t.x), anchor, 'reach-label');
+    }
+    $('envelope').innerHTML = s;
+
+    var rows = [];
+    function row(k, v) { rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>'); }
+    if (stats.maxPose) {
+      row('Farthest reach of scoop lip from main pivot', feet(stats.maxX));
+      if (stats.gMax > -Infinity) {
+        row('Ground contact, nearest to farthest', feet(stats.gMin) + ' to ' + feet(stats.gMax));
+        row('Deepest dig below ground', feet(-stats.minY));
+      } else {
+        row('Ground contact', 'scoop does not reach the ground');
+      }
+    }
+    row('Hand travel, near arm handle', feet(p.handle * rad(p.aMax - p.aMin)));
+    if (stats.leanMax > -Infinity) {
+      var lean = function (v) { v = Math.round(v); return Math.abs(v) + (v >= 0 ? ' deg back' : ' deg forward'); };
+      row('Far arm handle lean from vertical, across the range', lean(stats.leanMin) + ' to ' + lean(stats.leanMax));
+      row('Hand travel, far arm handle', feet(p.handle * rad(stats.leanMax - stats.leanMin)));
+    }
+    row('Grip height above ground, handle upright', feet(p.pivot + p.handle));
+    row('Cut lengths: near arm (2), far arm linkage, far arm, handles (2)',
+      num(p.near + 3) + ', ' + num(p.near + p.rodx + 3) + ', ' + num(p.far) + ', ' + num(p.handle + 1.5) + ' in');
+    $('readouts').innerHTML = rows.join('');
+
+    var w = $('warn'), msgs = [];
+    if (stats.anyBase) { msgs.push('the scoop would hit the base or the uprights'); }
+    if (stats.anyFloor) { msgs.push('the scoop would go into the floor'); }
+    if (stats.anyArm) { msgs.push('the scoop would hit the near arm, the far arm linkage, or a handle'); }
+    if (stats.anyHit) { msgs.push('the far arm linkage would bind on the near arm'); }
+    w.className = 'note';
+    w.textContent = msgs.length
+      ? 'Motion stops short of the set range where ' + msgs.join(' and where ') + '.'
+      : 'The full set range is reachable.';
+    var bad = [];
+    if (stats.anyFeet) { bad.push('reach the feet zone'); }
+    if (stats.anyDeep) { bad.push('dig deeper than ' + num(p.deep) + ' in'); }
+    if (bad.length) { w.textContent += ' Red: the scoop can ' + bad.join(' and ') + '.'; }
+  }
+
+  function drawArm() {
+    var s = solve(pose.a, pose.b), out = '';
+    function sp(along, across) { return add(add(s.armEnd, s.f, along), s.q, across); }
+    function poly(pts, cls) {
+      return '<polygon class="' + cls + '" points="' +
+        pts.map(function (pt) { return f2(pt.x) + ',' + f2(-pt.y); }).join(' ') + '"/>';
+    }
+
+    // Near arm and its rigid handle.
+    out += line(add(s.P, s.a, -MARGIN), add(s.E, s.a, MARGIN), 'near');
+    out += line(add(s.P, s.h, -MARGIN), add(s.P, s.h, p.handle), 'near');
+    // Far arm handle with its crank, then the far arm and scoop.
+    out += line(add(s.P, s.hfar, -MARGIN), add(s.P, s.hfar, p.handle), 'far');
+    out += line(add(s.E, s.u, p.tail + MARGIN), s.armEnd, 'far');
+    // Adapter plate and sleeve around the end of the far arm.
+    var k = BOARD / 2;
+    out += poly([sp(-SLEEVE_TOP, -k - SLEEVE_WALL), sp(SLEEVE_BOTTOM, -k - SLEEVE_WALL),
+                 sp(SLEEVE_BOTTOM, k), sp(-SLEEVE_TOP, k)], 'adapter');
+    // Scoop in side view: back wall along the arm, floor at a right angle, side wall tapering to the lip.
+    out += poly([sp(END_RISE - SCOOP_BACK, k), sp(END_RISE, k), sp(END_RISE, k + SCOOP_FLOOR),
+                 sp(END_RISE - SCOOP_LIP, k + SCOOP_FLOOR)], s.badFeet || s.badDeep ? 'scoop bad' : 'scoop');
+    // Linkage rod.
+    out += line(s.rodA, s.rodB, 'rod');
+
+    out += dot(add(s.P, s.h, p.handle), 1.1, 'grip-near');
+    out += dot(add(s.P, s.hfar, p.handle), 1.1, 'grip-far');
+    out += dot(s.P, 0.7, 'pin') + dot(s.E, 0.6, 'pin') + dot(s.pinH, 0.5, 'pin') + dot(s.pinT, 0.5, 'pin');
+    out += text(s.E.x + 1.6, s.E.y + 1.6, 'elbow');
+    $('arm').innerHTML = out;
+
+    var side = pose.b >= 0 ? 'away from operator' : 'toward operator';
+    var depth = s.tip.y >= 0 ? feet(s.tip.y) + ' above ground' : feet(-s.tip.y) + ' below ground';
+    var tilt = Math.abs(Math.round(pose.a)) + (pose.a >= 0 ? ' deg above horizontal' : ' deg below horizontal');
+    $('live').textContent = 'Near arm ' + tilt + '. Far arm ' +
+      Math.abs(Math.round(pose.b)) + ' deg from vertical, ' + side + '. Scoop lip ' + feet(s.tip.x) +
+      ' out from the main pivot, ' + depth + '.';
+  }
+
+  // A pose is allowed when it is inside the set range and nothing collides.
+  function allowed(a, b) {
+    if (a < p.aMin - 1e-6 || a > p.aMax + 1e-6 || b < -p.bIn - 1e-6 || b > p.bOut + 1e-6) { return false; }
+    var s = solve(a, b);
+    return !s.hit && !s.hitBase && !s.hitArm && !s.hitFloor;
+  }
+  // Move the arm toward a target pose in small steps, sliding along a limit
+  // when one axis is blocked and stopping when both are. `budget` caps the
+  // travel in degrees.
+  function moveToward(ta, tb, budget) {
+    var STEP = 0.25, guard = 0;
+    while (budget > 0 && guard++ < 4000) {
+      var da = Math.max(-STEP, Math.min(STEP, ta - pose.a));
+      var db = Math.max(-STEP, Math.min(STEP, tb - pose.b));
+      var ma = Math.abs(da) > 1e-6, mb = Math.abs(db) > 1e-6;
+      if (!ma && !mb) { break; }
+      if (allowed(pose.a + da, pose.b + db)) { pose.a += da; pose.b += db; }
+      else if (ma && allowed(pose.a + da, pose.b)) { pose.a += da; }
+      else if (mb && allowed(pose.a, pose.b + db)) { pose.b += db; }
+      else { break; }
+      budget -= STEP;
+    }
+  }
+  // If the current pose is not allowed (after a parameter change), jump to the nearest one that is.
+  function settlePose() {
+    if (allowed(pose.a, pose.b)) { return; }
+    var N = 60, best = null, bd = Infinity, i, j;
+    for (i = 0; i <= N; i++) {
+      for (j = 0; j <= N; j++) {
+        var a = p.aMin + (p.aMax - p.aMin) * i / N;
+        var b = -p.bIn + (p.bOut + p.bIn) * j / N;
+        var d = (a - pose.a) * (a - pose.a) + (b - pose.b) * (b - pose.b);
+        if (d < bd && allowed(a, b)) { bd = d; best = { a: a, b: b }; }
+      }
+    }
+    if (best) { pose = best; }
+  }
+
+  // Controls
+  function buildControls() {
+    var html = '';
+    SPEC.forEach(function (c) {
+      if (c.group) { html += '<h2>' + c.group + '</h2>'; return; }
+      html += slider(c.id, c.label, c.min, c.max, c.step, c.val);
+    });
+    $('controls').innerHTML = html;
+    $('poseControls').innerHTML =
+      slider('poseA', 'Near arm angle', 0, 1, 1, 0) +
+      slider('poseB', 'Far arm angle (positive is away from operator)', 0, 1, 1, 0);
+
+    SPEC.forEach(function (c) {
+      if (c.group) { return; }
+      $(c.id).addEventListener('input', onParam);
+    });
+    ['poseA', 'poseB'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        setPlaying(false);
+        moveToward(parseFloat($('poseA').value), parseFloat($('poseB').value), Infinity);
+        $('poseA').value = pose.a;
+        $('poseB').value = pose.b;
+        showPose();
+        drawArm();
+      });
+    });
+    $('hard').addEventListener('change', function () { hardFloor = this.checked; onParam(); });
+    $('play').addEventListener('click', function () { setPlaying(!playing); });
+    $('reset').addEventListener('click', function () {
+      SPEC.forEach(function (c) { if (!c.group) { $(c.id).value = c.val; } });
+      $('hard').checked = false;
+      hardFloor = false;
+      onParam();
+    });
+  }
+
+  function slider(id, label, min, max, step, val) {
+    return '<div class="ctl"><div class="row"><label for="' + id + '">' + label + '</label>' +
+      '<span class="val" id="' + id + 'Val"></span></div>' +
+      '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"></div>';
+  }
+
+  function readParams() {
+    SPEC.forEach(function (c) {
+      if (c.group) { return; }
+      p[c.id] = parseFloat($(c.id).value);
+      $(c.id + 'Val').textContent = c.show(p[c.id]);
+    });
+  }
+
+  function showPose() {
+    $('poseAVal').textContent = Math.round(pose.a) + ' deg';
+    $('poseBVal').textContent = Math.round(pose.b) + ' deg';
+  }
+
+  function syncPoseSliders() {
+    var A = $('poseA'), B = $('poseB');
+    A.min = p.aMin; A.max = p.aMax;
+    B.min = -p.bIn; B.max = p.bOut;
+    pose.a = Math.min(p.aMax, Math.max(p.aMin, pose.a));
+    pose.b = Math.min(p.bOut, Math.max(-p.bIn, pose.b));
+    settlePose();
+    A.value = pose.a; B.value = pose.b;
+    showPose();
+  }
+
+  function onParam() {
+    readParams();
+    syncPoseSliders();
+    drawStatic();
+    computeStats();
+    buildPath();
+    drawEnvelope();
+    drawArm();
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    lastTs = null;
+    $('play').textContent = on ? 'Pause' : 'Play';
+    if (on) { snapToPath(); requestAnimationFrame(tick); }
+  }
+
+  // Animation path: the outline of every pose the arm can reach inside the
+  // set range, so the arm travels its limits in one smooth loop. Where a
+  // limit cuts the range short (floor, linkage, scoop against the arm) the
+  // path runs along that limit instead of stopping at it.
+  function buildPath() {
+    var NA = Math.max(1, Math.round(p.aMax - p.aMin)), NB = Math.max(1, Math.round(p.bOut + p.bIn));
+    var A = function (i) { return p.aMin + (p.aMax - p.aMin) * i / NA; };
+    var B = function (j) { return -p.bIn + (p.bOut + p.bIn) * j / NB; };
+    var ok = [], comp = [], i, j, k;
+    for (i = 0; i <= NA; i++) {
+      ok.push([]); comp.push([]);
+      for (j = 0; j <= NB; j++) {
+        var s = solve(A(i), B(j));
+        ok[i].push(!s.hit && !s.hitBase && !s.hitArm && !s.hitFloor);
+        comp[i].push(false);
+      }
+    }
+    // Start from the reachable pose nearest the current one, and keep the poses connected to it.
+    var bi = -1, bj = -1, bd = Infinity;
+    for (i = 0; i <= NA; i++) {
+      for (j = 0; j <= NB; j++) {
+        var d = (A(i) - pose.a) * (A(i) - pose.a) + (B(j) - pose.b) * (B(j) - pose.b);
+        if (ok[i][j] && d < bd) { bd = d; bi = i; bj = j; }
+      }
+    }
+    path = null;
+    if (bi < 0) { return; }
+    var stack = [[bi, bj]];
+    comp[bi][bj] = true;
+    while (stack.length) {
+      var c = stack.pop();
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (m) {
+        var x = c[0] + m[0], y = c[1] + m[1];
+        if (x >= 0 && x <= NA && y >= 0 && y <= NB && ok[x][y] && !comp[x][y]) { comp[x][y] = true; stack.push([x, y]); }
+      });
+    }
+    var inC = function (x, y) { return x >= 0 && x <= NA && y >= 0 && y <= NB && comp[x][y]; };
+    // Trace the outline of that region, starting from its first cell.
+    var si = -1, sj = -1;
+    for (i = 0; i <= NA && si < 0; i++) {
+      for (j = 0; j <= NB; j++) { if (comp[i][j]) { si = i; sj = j; break; } }
+    }
+    var D = [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
+    var ci = si, cj = sj, dir = 0, first = null, guard = 0, cells = [[si, sj]];
+    while (guard++ < 8 * (NA + 1) * (NB + 1)) {
+      var found = -1;
+      for (k = 1; k <= 8; k++) {
+        var dd = (dir + k) % 8;
+        if (inC(ci + D[dd][0], cj + D[dd][1])) { found = dd; break; }
+      }
+      if (found < 0) { break; }
+      if (ci === si && cj === sj && first !== null && found === first) { break; }
+      if (first === null) { first = found; }
+      var pd = (found + 7) % 8, ni = ci + D[found][0], nj = cj + D[found][1];
+      var bx = ci + D[pd][0] - ni, by = cj + D[pd][1] - nj;
+      for (k = 0; k < 8; k++) { if (D[k][0] === bx && D[k][1] === by) { dir = k; } }
+      ci = ni; cj = nj;
+      cells.push([ci, cj]);
+    }
+    if (cells.length > 1 && cells[cells.length - 1][0] === si && cells[cells.length - 1][1] === sj) { cells.pop(); }
+    var pts = cells.map(function (c) { return { a: A(c[0]), b: B(c[1]) }; });
+    // Round off the grid's stair steps, keeping every point reachable.
+    var n = pts.length, pass, W = 3;
+    for (pass = 0; pass < 2 && n > 2 * W; pass++) {
+      pts = pts.map(function (pt, idx) {
+        var sa = 0, sb = 0, m;
+        for (m = -W; m <= W; m++) { var q = pts[(idx + m + n) % n]; sa += q.a; sb += q.b; }
+        var sm = { a: sa / (2 * W + 1), b: sb / (2 * W + 1) };
+        return allowed(sm.a, sm.b) ? sm : pt;
+      });
+    }
+    // Length along the path, with each full sweep of either arm counted as 1.
+    var ra = Math.max(p.aMax - p.aMin, 1), rb = Math.max(p.bOut + p.bIn, 1), cum = [0];
+    for (i = 0; i < n; i++) {
+      var p0 = pts[i], p1 = pts[(i + 1) % n];
+      cum.push(cum[i] + Math.sqrt(Math.pow((p1.a - p0.a) / ra, 2) + Math.pow((p1.b - p0.b) / rb, 2)));
+    }
+    path = { pts: pts, cum: cum, total: cum[n] };
+    snapToPath();
+  }
+  // Put the animation at the point on the path nearest the current pose.
+  function snapToPath() {
+    if (!path) { return; }
+    var best = 0, bd = Infinity;
+    path.pts.forEach(function (pt, i) {
+      var d = (pt.a - pose.a) * (pt.a - pose.a) + (pt.b - pose.b) * (pt.b - pose.b);
+      if (d < bd) { bd = d; best = i; }
+    });
+    pathS = path.cum[best];
+  }
+  function tick(ts) {
+    if (!playing) { return; }
+    var dt = lastTs === null ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (path && path.total > 0) {
+      pathS = (pathS + dt / p.sweep) % path.total;      // one full sweep of an arm takes p.sweep seconds
+      var n = path.pts.length, i = 0;
+      while (i < n - 1 && path.cum[i + 1] <= pathS) { i++; }
+      var seg = path.cum[i + 1] - path.cum[i], t = seg > 0 ? (pathS - path.cum[i]) / seg : 0;
+      var p0 = path.pts[i], p1 = path.pts[(i + 1) % n];
+      pose.a = p0.a + (p1.a - p0.a) * t;
+      pose.b = p0.b + (p1.b - p0.b) * t;
+    }
+    $('poseA').value = pose.a;
+    $('poseB').value = pose.b;
+    showPose();
+    drawArm();
+    requestAnimationFrame(tick);
+  }
+
+  buildControls();
+  // Settings can be preset in the address, e.g. arms_simulator.html#near=26&far=24
+  location.hash.replace(/^#/, '').split('&').forEach(function (kv) {
+    var m = kv.split('='), el = m.length === 2 ? $(m[0]) : null;
+    if (el && el.type === 'range' && !isNaN(parseFloat(m[1]))) { el.value = m[1]; }
+    if (el && el.type === 'checkbox') { el.checked = m[1] === '1'; hardFloor = el.checked; }
+  });
+  readParams();
+  pose.a = (p.aMin + p.aMax) / 2; pose.b = (p.bOut - p.bIn) / 2;
+  onParam();
+  setPlaying(playing);
+})();
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import os
 import posixpath
 import re
 import shutil
+import struct
 from urllib.parse import quote, unquote
 
 import markdown
@@ -583,6 +584,61 @@ def process_images(page):
     return image_info
 
 
+def video_size(path):
+    """Return (width, height) of an MP4/MOV file, or None if it cannot be read.
+
+    Each track header ends with the track's width and height; a sound track
+    reports zero for both.
+    """
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    pos = 0
+    while True:
+        pos = data.find(b"tkhd", pos + 1)
+        if pos < 4:
+            return None
+        size = struct.unpack(">I", data[pos - 4:pos])[0]
+        end = pos - 4 + size
+        if size < 84 or end > len(data):
+            continue
+        width, height = struct.unpack(">II", data[end - 8:end])
+        if width and height:
+            return width >> 16, height >> 16
+
+
+def rewrite_video_images(html, page):
+    """Turn an image tag that points at a video into a silent looping video.
+
+    Writing ![alt](clip.mp4) in a post shows the clip the way an animated
+    image would be shown: it starts by itself, loops, and has no sound or
+    controls. A video that needs controls is written as a <video> tag.
+    """
+    media = set(page["media"])
+
+    def replace_img(match):
+        tag = match.group(0)
+        src = unquote(match.group(1))
+        if src not in media:
+            return tag
+
+        new_tag = f'<video src="{quote(src)}" autoplay loop muted playsinline preload="metadata"'
+        alt_match = re.search(r'alt="([^"]*)"', tag)
+        if alt_match and alt_match.group(1):
+            new_tag += f' aria-label="{alt_match.group(1)}"'
+        class_match = re.search(r'class="([^"]*)"', tag)
+        if class_match:
+            new_tag += f' class="{class_match.group(1)}"'
+        size = video_size(os.path.join(page["source_dir"], src))
+        if size:
+            new_tag += f' width="{size[0]}" height="{size[1]}"'
+        return new_tag + "></video>"
+
+    return re.sub(r'<img\s[^>]*?src="([^"]*?)"[^>]*/?>', replace_img, html)
+
+
 def rewrite_post_images(html, image_info):
     """Rewrite <img> tags in rendered HTML to use optimized versions with srcset."""
 
@@ -861,6 +917,7 @@ def build():
         print(f"  {p['title']} ({len(p['images'])} images)")
         image_info = process_images(p)
         copy_page_media(p)
+        p["html"] = rewrite_video_images(p["html"], p)
         p["html"] = rewrite_post_images(p["html"], image_info)
         attach_thumbnail(p, image_info)
         render_page(p, env)
@@ -871,6 +928,7 @@ def build():
         print(f"  {p['title']} ({len(p['images'])} images)")
         image_info = process_images(p)
         copy_page_media(p)
+        p["html"] = rewrite_video_images(p["html"], p)
         p["html"] = rewrite_post_images(p["html"], image_info)
         attach_thumbnail(p, image_info)
         attach_interest_posts(p, posts)
