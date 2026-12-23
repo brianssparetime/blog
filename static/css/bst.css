@@ -93,11 +93,20 @@ img {
   display: block;
   max-width: 100%;
   height: auto;
+  /* An image narrower than the column sits centred, not at the left edge. */
+  margin-left: auto;
+  margin-right: auto;
   margin-bottom: 8px;
 }
 
 .post img + img {
   margin-top: 32px;
+}
+
+/* A single image at half the column width, centred: ![alt](file.jpg){: .half }
+   A portrait photo this size stands as tall as a gallery. */
+.post img.half {
+  width: 50%;
 }
 
 .post video {
