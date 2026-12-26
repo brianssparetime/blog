@@ -49,7 +49,9 @@
       var t = thumbs[index];
       var strip = t.parentNode;
       var left = t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2;
-      strip.scrollTo({ left: left, behavior: "smooth" });
+      // Safari before 14 has no scrollTo on elements; set the position there.
+      if (strip.scrollTo) strip.scrollTo({ left: left, behavior: "smooth" });
+      else strip.scrollLeft = left;
       return true;
     }
 

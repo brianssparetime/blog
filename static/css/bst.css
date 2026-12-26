@@ -432,7 +432,13 @@ body.lightbox-open {
 
 .lightbox-close:hover,
 .lightbox-prev:hover,
-.lightbox-next:hover,
+.lightbox-next:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Kept apart from the hover rule: a browser that does not know :focus-visible
+   throws away every selector in the list along with it. */
 .lightbox-close:focus-visible,
 .lightbox-prev:focus-visible,
 .lightbox-next:focus-visible {
@@ -487,5 +493,49 @@ body.lightbox-open {
   }
   .lightbox-next {
     right: 0;
+  }
+}
+
+/* Older browsers. Everything above is written for current browsers; the
+   blocks below apply only where a feature is missing, so they can be deleted
+   whole once those browsers no longer matter. */
+
+/* Safari before 15 has no aspect-ratio. Give the post card image its 16:10
+   shape with padding instead. (The gallery frame needs no fallback: its
+   script sets the height in pixels.) */
+@supports not (aspect-ratio: 1) {
+  .post-card-img {
+    position: relative;
+    height: 0;
+    padding-top: 62.5%;
+    overflow: hidden;
+  }
+  .post-card-img img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+  }
+}
+
+/* Safari before 14.1 has neither inset nor gap between flex items. The two
+   arrived together, and gap in a flex row cannot be tested for directly, so
+   inset stands in for both. Margins replace the gaps. */
+@supports not (inset: 0) {
+  .lightbox {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .lightbox-caption {
+    margin-top: 10px;
+  }
+  .gallery-slides {
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+  .gallery-thumb-btn + .gallery-thumb-btn {
+    margin-left: 6px;
   }
 }
