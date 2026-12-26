@@ -29,7 +29,6 @@
 
     // Focus returns here when the lightbox closes, so arrow keys keep working.
     gallery.setAttribute("tabindex", "-1");
-    fitFrame();
 
     function show(index) {
       if (index < 0 || index >= count || index === current) return false;
@@ -55,8 +54,17 @@
     }
 
     // Size the frame to the tallest image's aspect so that image fills it,
-    // within limits: no taller than 3:4 and no wider than 16:9. Galleries
-    // whose images all share an aspect ratio get a frame that fits exactly.
+    // within limits: no taller than 3:4, no wider than 16:9, and never more
+    // than three quarters of the viewport height. Galleries whose images all
+    // share an aspect ratio get a frame that fits exactly.
+    //
+    // The height is set in pixels rather than with CSS aspect-ratio. Older
+    // Safari either lacks aspect-ratio or will not resolve the slides'
+    // percentage heights against it, and the image then spills out of the
+    // frame over the thumbnails and the text below.
+    var frameAspect = 3 / 2;
+    var frameWidth = -1;
+
     function fitFrame() {
       var aspect = Infinity;
       for (var i = 0; i < count; i++) {
@@ -65,9 +73,22 @@
         var h = img && img.getAttribute("height");
         if (w > 0 && h > 0) aspect = Math.min(aspect, w / h);
       }
-      if (aspect === Infinity) return;
-      aspect = Math.max(0.75, Math.min(16 / 9, aspect));
-      slidesBox.style.aspectRatio = String(aspect);
+      if (aspect !== Infinity) {
+        frameAspect = Math.max(0.75, Math.min(16 / 9, aspect));
+      }
+      sizeFrame();
+      window.addEventListener("resize", sizeFrame);
+    }
+
+    // Only a change in width resizes the frame. Mobile browsers fire resize
+    // as their toolbars slide away during a scroll, and following that would
+    // make the page jump.
+    function sizeFrame() {
+      var width = slidesBox.clientWidth;
+      if (width === 0 || width === frameWidth) return;
+      frameWidth = width;
+      var height = Math.min(width / frameAspect, window.innerHeight * 0.75);
+      slidesBox.style.height = Math.round(height) + "px";
     }
 
     function eager(i) {
@@ -99,7 +120,9 @@
       getLightbox(gallery).open(control);
     });
 
+    // The arrows narrow the frame, so measure it once they are showing.
     gallery.classList.add("is-ready");
+    fitFrame();
     show(0);
   }
 
